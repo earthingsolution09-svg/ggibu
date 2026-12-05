@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ठेकेदार हिसाब</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;background:#e2e8f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}@media print{nav{display:none!important}body{background:#fff}}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const KEY='th_slim_v1';
+const iso=d=>{const x=new Date();x.setDate(x.getDate()-d);return x.toISOString().slice(0,10)};
+const init=()=>({co:'Verma Interiors',
+ projects:[{id:'p1',name:'Sharma Ji Flat 402',client:'Anil Sharma',active:true},{id:'p2',name:'Gupta Villa',client:'Sandeep Gupta',active:true}],
+ workers:[{id:'w1',name:'Ramesh Mistri',phone:'9811223344',trade:'Carpenter'},{id:'w2',name:'Suresh Kumar',phone:'9822334455',trade:'Electrician'},{id:'w3',name:'Raju Painter',phone:'9833445566',trade:'Painter'}],
+ agrs:[{id:'a1',p:'p1',w:'w1',amt:85000},{id:'a2',p:'p1',w:'w2',amt:32000},{id:'a3',p:'p2',w:'w3',amt:18000}],
+ pays:[{id:'y1',a:'a1',amt:20000,date:iso(12),m:'UPI',note:'Advance'},{id:'y2',a:'a1',amt:15000,date:iso(3),m:'Cash',note:'Saturday kharcha'},{id:'y3',a:'a2',amt:10000,date:iso(5),m:'Bank',note:'Wiring advance'},{id:'y4',a:'a3',amt:6000,date:iso(2),m:'Cash',note:''}],
+ adjs:[{id:'j1',a:'a1',amt:4500,date:iso(4),note:'Extra shoe rack'},{id:'j2',a:'a2',amt:-1500,date:iso(1),note:'Broken switchboard'}],
+ queue:[]});
+let LANG='hi';const x=(h,e)=>LANG==='hi'?h:e;
+const inr=n=>Number(n||0).toLocaleString('en-IN');
+const calc=(a,pays,adjs)=>{const paid=pays.filter(p=>p.a===a.id).reduce((s,p)=>s+p.amt,0);const adj=adjs.filter(j=>j.a===a.id).reduce((s,j)=>s+j.amt,0);const net=a.amt+adj;return{paid,adj,net,bal:net-paid}};
+const Inp=p=><input {...p} className="w-full px-4 py-3 text-lg border-2 border-slate-300 rounded-xl outline-none focus:border-orange-600"/>;
+const B=({c='bg-orange-600',...p})=><button type="button" {...p} className={`w-full py-3.5 rounded-xl text-white text-lg font-bold disabled:opacity-50 ${c}`}/>;
+const Head=({t,back})=><header className="bg-orange-600 text-white p-4 flex items-center gap-3">{back&&<button onClick={back} className="text-2xl px-1">←</button>}<h1 className="text-xl font-extrabold truncate">{t}</h1></header>;
+const Card=p=><div {...p} className={`bg-white p-4 rounded-xl border border-slate-200 shadow-sm ${p.className||''}`}/>;
+const shrink=(f,cb)=>{if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,700/i.width),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.6))};i.src=r.result};r.readAsDataURL(f)};
+const TH={Carpenter:'बढ़ई',Electrician:'इलेक्ट्रीशियन',Plumber:'प्लंबर','POP / False Ceiling':'POP / फॉल्स सीलिंग','Tile / Marble':'टाइल / मार्बल',Painter:'पेंटर',Mason:'राजमिस्त्री',Other:'अन्य'},tr=t=>LANG==='hi'?(TH[t]||t):t;
+const wa=(phone,text)=>`https://wa.me/91${String(phone).replace(/\D/g,'').slice(-10)}?text=${encodeURIComponent(text)}`;
+
+function App(){
+ const [d,setD]=useState(()=>{try{return JSON.parse(localStorage.getItem(KEY))||init()}catch{return init()}});
+ const [lang,setLang]=useState(()=>{try{return localStorage.getItem('th_l')||'hi'}catch{return 'hi'}});
+ const [login,setLogin]=useState(false);const [un,setUn]=useState(false);const [off,setOff]=useState(false);const [s,setS]=useState({n:'home',p:{}});
+ LANG=lang;
+ const [se,setSe]=useState(false);
+ useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(d));setSe(false)}catch{setSe(true)}},[d]);
+ useEffect(()=>{try{localStorage.setItem('th_l',lang)}catch{}},[lang]);
+ const go=(n,p={})=>{setS({n,p});window.scrollTo(0,0)};
+ const sync=()=>setD(v=>({...v,pays:[...v.pays,...v.queue],queue:[]}));
+ useEffect(()=>{if(!off&&d.queue.length)sync()},[off]);
+ useEffect(()=>{const f=()=>setOff(!navigator.onLine);window.addEventListener('offline',f);window.addEventListener('online',f);return()=>{window.removeEventListener('offline',f);window.removeEventListener('online',f)}},[]);
+ const toggleOff=()=>setOff(!off);
+ const Lang=()=><div className="flex gap-2">{[['hi','हिंदी'],['en','English']].map(([k,l])=><button key={k} onClick={()=>setLang(k)} className={`flex-1 py-2.5 rounded-xl border-2 font-bold ${lang===k?'border-orange-600 bg-orange-50 text-orange-700':'border-slate-300 text-slate-700'}`}>{l}</button>)}</div>;
+ if(!login)return <Login Lang={Lang} onOk={()=>{setLogin(true);setUn(false)}}/>;
+ if(d.pin&&!un)return <PinLock pin={d.pin} onOk={()=>setUn(true)}/>;
+ const nav=['home','sites','workers','settings'].includes(s.n);
+ const props={d:{...d,pays:[...d.pays,...d.queue]},setD,go,p:s.p,off,Lang,setLogin,setUn};
+ const Scr={home:Home,sites:Sites,site:Site,workers:Workers,pay:Pay,stmt:Stmt,settings:Settings}[s.n];
+ return <div className="min-h-screen flex justify-center"><div className="w-full max-w-md min-h-screen bg-slate-50 shadow-xl relative">
+  <div className="bg-slate-900 text-white px-3 py-1.5 flex justify-between items-center text-xs"><span className="font-semibold text-slate-300">{x('ठेकेदार हिसाब • डेमो','Thekedaar Hisaab • Demo')}</span>
+   <button onClick={toggleOff} className={`px-3 py-1 rounded-full font-bold ${off?'bg-amber-500 text-slate-900':'bg-emerald-600'}`}>{off?x('ऑफलाइन','Offline'):x('ऑनलाइन','Online')}</button></div>
+  {se&&<div className="bg-red-600 text-white text-xs font-bold p-2 text-center">⚠️ {x('फोन में जगह भर गई — डेटा सेव नहीं हो रहा! Settings से बैकअप लें और फोटो हटाएँ','Storage full — data NOT saving! Take a backup in Settings and delete photos')}</div>}
+  <div className={nav?'pb-24':'pb-6'}><Scr {...props} sync={sync}/></div>
+  {nav&&<nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t flex justify-around py-2 z-30" style={{paddingBottom:'calc(0.5rem + env(safe-area-inset-bottom,0px))'}}>
+   {[['home','🏠',x('होम','Home')],['sites','🏗️',x('साइट्स','Sites')],['workers','👷',x('कारीगर','Workers')],['settings','⚙️',x('सेटिंग्स','Settings')]].map(([k,i,l])=><button key={k} onClick={()=>go(k)} className={`flex flex-col items-center px-4 py-1 ${s.n===k?'text-orange-600 font-bold':'text-slate-500'}`}><span className="text-xl">{i}</span><span className="text-xs">{l}</span></button>)}
+  </nav>}
+ </div></div>;
+}
+
+function Login({Lang,onOk}){
+ const [ph,setPh]=useState('9876543210');const [otp,setOtp]=useState('');const [st,setSt]=useState(0);const [err,setErr]=useState('');
+ return <div className="min-h-screen flex justify-center"><main className="w-full max-w-md min-h-screen bg-white p-6 space-y-6 shadow-xl">
+  <Lang/>
+  <div className="pt-8"><h1 className="text-3xl font-extrabold text-orange-600">{x('ठेकेदार हिसाब','Thekedaar Hisaab')}</h1><p className="text-slate-600 text-lg">{x('साइट और कारीगरों का पक्का हिसाब','Simple payment tracker for sites & workers')}</p></div>
+  {st===0?<div className="space-y-4"><label className="font-bold text-lg">{x('अपना मोबाइल नंबर डालें','Enter your mobile number')}</label>
+   <Inp type="tel" inputMode="numeric" maxLength={10} value={ph} onChange={e=>setPh(e.target.value.replace(/\D/g,''))}/>
+   {err&&<p className="text-red-600 font-semibold">{err}</p>}
+   <B onClick={()=>ph.length===10?(setErr(''),setSt(1)):setErr(x('10 अंकों का सही नंबर डालें','Enter a valid 10-digit number'))}>{x('OTP भेजें','Send OTP')}</B></div>
+  :<div className="space-y-4"><label className="font-bold text-lg">{x('6 अंकों का OTP डालें','Enter 6-digit OTP')}</label>
+   <Inp type="tel" inputMode="numeric" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,''))} placeholder="123456"/>
+   <p className="text-sm font-semibold text-orange-700 bg-orange-50 p-2 rounded-lg text-center">{x('डेमो: कोई भी 6 अंक डालें','Demo: any 6 digits work')}</p>
+   <B disabled={otp.length<6} onClick={onOk}>{x('लॉगिन करें','Verify & Login')}</B>
+   <button onClick={()=>setSt(0)} className="text-orange-600 underline font-bold text-sm">{x('नंबर बदलें','Change number')}</button></div>}
+ </main></div>;
+}
+
+function PinLock({pin,onOk}){const [v,setV]=useState('');const [e,setE]=useState(false);return <div className="min-h-screen flex justify-center"><main className="w-full max-w-md min-h-screen bg-white p-6 flex flex-col justify-center space-y-4 shadow-xl"><h1 className="text-2xl font-extrabold text-orange-600">🔒 {x('PIN डालें','Enter PIN')}</h1><Inp type="tel" inputMode="numeric" maxLength={4} value={v} onChange={z=>{setV(z.target.value.replace(/\D/g,''));setE(false)}}/>{e&&<p className="text-red-600 font-semibold">{x('गलत PIN','Wrong PIN')}</p>}<B onClick={()=>v===pin?onOk():setE(true)}>{x('खोलें','Unlock')}</B></main></div>}
+
+function Home({d,go,off,sync}){
+ const [mo2,setMo2]=useState(iso(0).slice(0,7));
+ const act=new Set(d.projects.filter(p=>p.active).map(p=>p.id));
+ const rows=d.agrs.filter(a=>act.has(a.p)).map(a=>({a,c:calc(a,d.pays,d.adjs),w:d.workers.find(w=>w.id===a.w),p:d.projects.find(p=>p.id===a.p)})).filter(r=>r.c.bal>0).sort((m,n)=>n.c.bal-m.c.bal);
+ const total=rows.reduce((s,r)=>s+r.c.bal,0);
+ const wk=iso(7),mo=new Date().toISOString().slice(0,8)+'01';
+ const wp=d.pays.filter(p=>p.date>=wk).reduce((s,p)=>s+p.amt,0),mp=d.pays.filter(p=>p.date>=mo).reduce((s,p)=>s+p.amt,0);
+ return <div><header className="bg-orange-600 text-white p-5 pb-7 flex items-center gap-3">{d.logo&&<img src={d.logo} alt="Logo" className="w-12 h-12 rounded-xl object-cover bg-white"/>}<div className="min-w-0"><p className="text-orange-100 text-xs font-semibold">{x('ठेकेदार हिसाब','Thekedaar Hisaab')}</p><h1 className="text-2xl font-extrabold truncate">{d.co}</h1></div></header>
+ <div className="p-4 -mt-4 space-y-4">
+  {d.queue.length>0&&<div className="bg-amber-100 text-amber-950 px-4 py-3 rounded-xl text-sm font-bold flex justify-between items-center"><span>🔄 {d.queue.length} {x('ऑफलाइन पेमेंट सिंक के लिए बाकी','offline payment(s) waiting to sync')}</span>{!off&&<button onClick={sync} className="px-3 py-1 rounded-lg bg-amber-600 text-white text-xs">{x('सिंक करें','Sync Now')}</button>}</div>}
+  <Card className="!p-5"><p className="text-sm font-semibold text-slate-500">{x('कुल बाकी (चालू साइट्स)','Total Pending (Active Sites)')}</p><p className="text-4xl font-extrabold text-red-600">₹{inr(total)}</p>
+   <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t"><div><p className="text-xs text-slate-500">{x('इस हफ्ते दिया','Paid This Week')}</p><p className="text-lg font-extrabold text-green-700">₹{inr(wp)}</p></div><div><p className="text-xs text-slate-500">{x('इस महीने दिया','Paid This Month')}</p><p className="text-lg font-extrabold">₹{inr(mp)}</p></div></div></Card>
+  <B c="bg-green-600" onClick={()=>go('pay')}>+ {x('पेमेंट जोड़ें','Add Payment')}</B>
+  <Card className="space-y-2 text-sm"><div className="flex justify-between items-center"><h2 className="font-bold">📈 {x('महीने की रिपोर्ट','Monthly Report')}</h2><input type="month" value={mo2} onChange={e=>setMo2(e.target.value)} className="border-2 border-slate-300 rounded-lg px-2 py-1 text-sm"/></div>
+   {(()=>{const ps=d.pays.filter(y=>y.date.startsWith(mo2)),ex=(d.exp||[]).filter(y=>y.date.startsWith(mo2)),ic=(d.inc||[]).filter(y=>y.date.startsWith(mo2));const sm=a=>a.reduce((s,y)=>s+y.amt,0);const by={};ps.forEach(y=>{const g=d.agrs.find(k=>k.id===y.a);const n=d.workers.find(w=>w.id===g?.w)?.name||'?';by[n]=(by[n]||0)+y.amt});return <><div className="flex justify-between"><span>{x('कारीगरों को दिया','Paid to workers')}</span><b>₹{inr(sm(ps))}</b></div><div className="flex justify-between"><span>{x('मटीरियल खर्चा','Material')}</span><b>₹{inr(sm(ex))}</b></div><div className="flex justify-between"><span>{x('क्लाइंट से मिला','From Client')}</span><b className="text-green-700">₹{inr(sm(ic))}</b></div>{Object.entries(by).map(([n,v])=><div key={n} className="flex justify-between text-xs border-t pt-1"><span>{n}</span><span>₹{inr(v)}</span></div>)}</>})()}</Card>
+  <h2 className="text-lg font-bold">{x('किसे पेमेंट करना है','Who to Pay')}</h2>
+  {rows.length===0?<Card className="text-center text-slate-500">{x('सभी का हिसाब क्लियर है!','All balances are clear!')}</Card>:rows.map(r=><Card key={r.a.id} className="flex items-center justify-between gap-3">
+   <button onClick={()=>go('stmt',{a:r.a.id})} className="text-left min-w-0"><h3 className="font-bold truncate">{r.w?.name}</h3><p className="text-xs text-slate-500 truncate">{r.p?.name} • {tr(r.w?.trade)}</p><p className="font-extrabold text-red-600">₹{inr(r.c.bal)}</p>{(()=>{const l=d.pays.filter(y=>y.a===r.a.id).map(y=>y.date).sort().pop();const n=l?Math.floor((Date.now()-new Date(l))/864e5):null;return n===null||n>=7?<p className="text-xs font-bold text-amber-700">⏰ {n===null?x('अभी तक पेमेंट नहीं','No payment yet'):`${n} ${x('दिन से पेमेंट नहीं','days since last payment')}`}</p>:null})()}</button>
+   <button onClick={()=>go('pay',{a:r.a.id,back:'home'})} className="px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-bold shrink-0">+ {x('पेमेंट','Pay')}</button></Card>)}
+ </div></div>;
+}
+
+function Sites({d,setD,go}){
+ const [f,setF]=useState(true);const [add,setAdd]=useState(false);const [n,setN]=useState('');const [c,setC]=useState('');
+ const [sq,setSq]=useState('');const list=d.projects.filter(p=>p.active===f&&(p.name+(p.client||'')).toLowerCase().includes(sq.toLowerCase()));
+ const save=()=>{if(!n.trim())return;setD(v=>({...v,projects:[{id:'p'+Date.now(),name:n.trim(),client:c.trim(),active:true},...v.projects]}));setN('');setC('');setAdd(false);setF(true)};
+ return <div><Head t={x('मेरी साइट्स','My Sites')}/><div className="p-4 space-y-4">
+  {add?<Card className="space-y-3"><Inp placeholder={x('साइट का नाम','Site name')} value={n} onChange={e=>setN(e.target.value)}/><Inp placeholder={x('क्लाइंट का नाम','Client name')} value={c} onChange={e=>setC(e.target.value)}/><B onClick={save}>{x('साइट सेव करें','Save Site')}</B></Card>
+  :<B onClick={()=>setAdd(true)}>{x('+ नई साइट जोड़ें','+ Add New Site')}</B>}
+  <Inp placeholder={x('साइट खोजें...','Search sites...')} value={sq} onChange={e=>setSq(e.target.value)}/>
+  <div className="grid grid-cols-2 gap-2 bg-slate-200 p-1 rounded-xl">{[[true,x('चालू','Active')],[false,x('पूरा हुआ','Completed')]].map(([k,l])=><button key={l} onClick={()=>setF(k)} className={`py-2.5 rounded-lg font-bold ${f===k?'bg-white text-orange-600 shadow-sm':'text-slate-600'}`}>{l} ({d.projects.filter(p=>p.active===k).length})</button>)}</div>
+  {list.length===0?<Card className="text-center text-slate-500">{x('कोई साइट नहीं','No sites here')}</Card>:list.map(p=><button key={p.id} onClick={()=>go('site',{id:p.id})} className="w-full text-left flex justify-between items-center bg-white p-4 rounded-xl border"><div><h2 className="text-lg font-bold">{p.name}</h2><p className="text-sm text-slate-600">{p.client}</p></div><span className="text-slate-400 text-xl">›</span></button>)}
+ </div></div>;
+}
+
+function Site({d,setD,go,p}){
+ const pr=d.projects.find(q=>q.id===p.id);const [add,setAdd]=useState(false);const [tb,setTb]=useState(null);const [a2,setA2]=useState('');const [n2,setN2]=useState('');const [ed2,setEd2]=useState(false);const [cs,setCs]=useState(false);const [ca,setCa]=useState(null);const [w,setW]=useState(d.workers[0]?.id||'');const [amt,setAmt]=useState('');const [ty,setTy]=useState('lump');const [rt,setRt]=useState('');const [qt,setQt]=useState('');const [err,setErr]=useState('');
+ if(!pr)return null;
+ const rows=d.agrs.filter(a=>a.p===pr.id).map(a=>({a,c:calc(a,d.pays,d.adjs),w:d.workers.find(k=>k.id===a.w)}));
+ const ex=(d.exp||[]).filter(e=>e.p===pr.id),inc=(d.inc||[]).filter(e=>e.p===pr.id);const eT=ex.reduce((s,e)=>s+e.amt,0),iT=inc.reduce((s,e)=>s+e.amt,0);
+ const addE=()=>{const n=Number(a2);if(!n)return;const k=tb;setD(v=>({...v,[k]:[...(v[k]||[]),{id:'e'+Date.now(),p:pr.id,amt:n,date:iso(0),note:n2.trim()}]}));setA2('');setN2('');setTb(null)};
+ const up=(k,val)=>setD(v=>({...v,projects:v.projects.map(q=>q.id===pr.id?{...q,[k]:val}:q)}));
+ const delAg=id=>setD(v=>({...v,agrs:v.agrs.filter(q=>q.id!==id),pays:v.pays.filter(q=>q.a!==id),adjs:v.adjs.filter(q=>q.a!==id),queue:v.queue.filter(q=>q.a!==id)}));
+ const delSite=()=>{const ids=d.agrs.filter(q=>q.p===pr.id).map(q=>q.id);setD(v=>({...v,projects:v.projects.filter(q=>q.id!==pr.id),agrs:v.agrs.filter(q=>q.p!==pr.id),pays:v.pays.filter(q=>!ids.includes(q.a)),adjs:v.adjs.filter(q=>!ids.includes(q.a)),queue:v.queue.filter(q=>!ids.includes(q.a)),exp:(v.exp||[]).filter(q=>q.p!==pr.id),inc:(v.inc||[]).filter(q=>q.p!==pr.id)}));go('sites')};
+ const delE=(k,id)=>setD(v=>({...v,[k]:(v[k]||[]).filter(q=>q.id!==id)}));
+ const T=rows.reduce((t,r)=>({n:t.n+r.c.net,p:t.p+r.c.paid,b:t.b+r.c.bal}),{n:0,p:0,b:0});
+ const tot=ty==='lump'?Number(amt)||0:(Number(rt)||0)*(Number(qt)||0);
+ const save=()=>{if(!w||tot<=0)return;if(rows.some(r=>r.a.w===w))return setErr(x('यह कारीगर पहले से जुड़ा है','Worker already on this site'));setD(v=>({...v,agrs:[...v.agrs,{id:'a'+Date.now(),p:pr.id,w,amt:tot,ty,rate:ty==='lump'?null:Number(rt),qty:ty==='lump'?null:Number(qt)}]}));setAdd(false);setAmt('');setRt('');setQt('');setErr('')};
+ return <div><Head t={pr.name} back={()=>go('sites')}/><div className="p-4 space-y-4">
+  <div className="grid grid-cols-3 gap-2 bg-white p-3 rounded-xl border text-center">{[[x('कुल तय','Agreed'),T.n,''],[x('कुल दिया','Paid'),T.p,'text-green-700'],[x('कुल बाकी','Pending'),T.b,'text-red-600']].map(([l,v,c])=><div key={l}><p className="text-xs text-slate-500">{l}</p><p className={`font-extrabold ${c}`}>₹{inr(v)}</p></div>)}</div>
+  {(pr.address||pr.budget)&&<p className="text-sm text-slate-600">📍 {pr.address} {pr.budget?`• ${x('बजट','Budget')} ₹${inr(pr.budget)}`:''}</p>}
+  <div className="flex gap-2"><button onClick={()=>setEd2(!ed2)} className="flex-1 py-2 rounded-lg bg-white border-2 border-slate-300 text-sm font-bold">✏️ {x('साइट बदलें','Edit Site')}</button><button onClick={()=>cs?delSite():setCs(true)} className="flex-1 py-2 rounded-lg bg-white border-2 border-red-200 text-red-600 text-sm font-bold">{cs?x('पक्का हटाएँ?','Confirm delete?'):x('साइट हटाएँ','Delete Site')}</button></div>
+  {ed2&&<Card className="space-y-2">{[['name',x('साइट का नाम','Site name')],['client',x('क्लाइंट का नाम','Client name')],['address',x('पता / लोकेशन','Address')],['budget',x('बजट ₹','Budget ₹')]].map(([k,l])=><Inp key={k} placeholder={l} value={pr[k]||''} onChange={e=>up(k,e.target.value)}/>)}</Card>}
+  <div className="flex justify-between items-center bg-white p-3 rounded-xl border"><span className={`px-3 py-1 rounded-full text-sm font-bold ${pr.active?'bg-green-100 text-green-800':'bg-slate-200'}`}>{pr.active?x('चालू','Active'):x('पूरा हुआ','Completed')}</span>
+   <button onClick={()=>setD(v=>({...v,projects:v.projects.map(q=>q.id===pr.id?{...q,active:!q.active}:q)}))} className="text-sm font-bold text-orange-600 underline">{pr.active?x('पूरा हुआ मार्क करें','Mark Completed'):x('फिर से चालू करें','Mark Active')}</button></div>
+  {add?<Card className="space-y-3">
+   <select value={w} onChange={e=>setW(e.target.value)} className="w-full px-4 py-3 text-lg border-2 border-slate-300 rounded-xl bg-white">{d.workers.map(k=><option key={k.id} value={k.id}>{k.name} ({k.trade})</option>)}</select>
+   <div className="grid grid-cols-3 gap-2">{[['lump',x('ठेका','Lump Sum')],['rate',x('रेट से','Rate')],['daily',x('दिहाड़ी','Daily')]].map(([k,l])=><button key={k} onClick={()=>setTy(k)} className={`py-3 rounded-xl border-2 text-sm font-bold ${ty===k?'border-orange-600 bg-orange-50 text-orange-700':'border-slate-300'}`}>{l}</button>)}</div>
+   {ty==='lump'?<Inp type="number" inputMode="numeric" placeholder={x('कुल तय रकम (₹)','Total agreed amount (₹)')} value={amt} onChange={e=>setAmt(e.target.value)}/>:<div className="grid grid-cols-2 gap-2"><Inp type="number" inputMode="numeric" placeholder={ty==='daily'?x('रोज़ की दिहाड़ी ₹','Daily rate ₹'):x('रेट ₹','Rate ₹')} value={rt} onChange={e=>setRt(e.target.value)}/><Inp type="number" inputMode="decimal" placeholder={ty==='daily'?x('कुल दिन','Days'):x('मात्रा (Sq.ft)','Quantity')} value={qt} onChange={e=>setQt(e.target.value)}/></div>}
+   <div className="bg-slate-100 p-3 rounded-xl flex justify-between font-bold"><span>{x('कुल तय रकम','Total Agreed')}</span><span className="text-xl">₹{inr(tot)}</span></div>
+   {err&&<p className="text-red-600 font-semibold">{err}</p>}<B onClick={save}>{x('एग्रीमेंट सेव करें','Save Agreement')}</B></Card>
+  :<B onClick={()=>setAdd(true)}>{x('+ साइट पर कारीगर जोड़ें','+ Add Worker to Site')}</B>}
+  <Card className="space-y-2 text-sm"><h3 className="font-bold">{x('साइट का हिसाब-किताब','Site Books')}</h3>
+   <div className="flex justify-between"><span>{x('क्लाइंट से मिला','From Client')}</span><b className="text-green-700">₹{inr(iT)}</b></div>
+   {pr.budget&&<div className="flex justify-between"><span>{x('क्लाइंट से बाकी (बजट)','Client Balance (Budget)')}</span><b className="text-red-600">₹{inr(Number(pr.budget)-iT)}</b></div>}
+   <div className="flex justify-between"><span>{x('मटीरियल खर्चा','Material Expense')}</span><b>₹{inr(eT)}</b></div>
+   <div className="flex justify-between"><span>{x('कारीगरों को दिया','Paid to Workers')}</span><b>₹{inr(T.p)}</b></div>
+   <div className="flex justify-between pt-2 border-t"><b>{x('मुनाफा / नुकसान','Profit / Loss')}</b><b className={iT-eT-T.p>=0?'text-green-700':'text-red-600'}>₹{inr(iT-eT-T.p)}</b></div>
+   <div className="grid grid-cols-2 gap-2"><button onClick={()=>setTb('inc')} className="py-2.5 rounded-lg border-2 border-green-600 text-green-700 font-bold text-xs">+ {x('क्लाइंट पेमेंट','Client Payment')}</button><button onClick={()=>setTb('exp')} className="py-2.5 rounded-lg border-2 border-orange-600 text-orange-700 font-bold text-xs">+ {x('मटीरियल खर्चा','Material')}</button></div>
+   {tb&&<div className="space-y-2"><Inp type="number" inputMode="numeric" placeholder="₹" value={a2} onChange={e=>setA2(e.target.value)}/><Inp placeholder={x('नोट (जैसे: सीमेंट, टाइल)','Note (e.g. cement, tiles)')} value={n2} onChange={e=>setN2(e.target.value)}/><B onClick={addE}>{x('सेव करें','Save')}</B></div>}
+   {[...inc.map(e=>({...e,k:'inc'})),...ex.map(e=>({...e,k:'exp'}))].sort((m,n)=>m.date<n.date?1:-1).map(e=><div key={e.id} className="flex justify-between items-center text-xs border-t pt-1.5"><span>{e.date} • {e.k==='inc'?x('क्लाइंट','Client'):x('मटीरियल','Material')} {e.note}</span><span className="font-bold">{e.k==='inc'?'+':'-'}₹{inr(e.amt)} <button onClick={()=>delE(e.k,e.id)} className="text-red-600 ml-1">✕</button></span></div>)}
+  </Card>
+  {rows.map(r=><Card key={r.a.id} className="space-y-3"><button onClick={()=>go('stmt',{a:r.a.id})} className="w-full flex justify-between items-center text-left"><div><h3 className="text-lg font-bold">{r.w?.name}</h3><span className="text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded">{tr(r.w?.trade)}</span>{r.a.rate&&<span className="text-xs text-slate-500 ml-2">₹{inr(r.a.rate)} × {r.a.qty}</span>}</div><span className="text-slate-400 text-xl">›</span></button>
+   <div className="grid grid-cols-3 gap-2 pt-2 border-t text-center text-sm font-bold"><div><p className="text-xs font-normal text-slate-500">{x('तय','Agreed')}</p>₹{inr(r.c.net)}</div><div className="text-green-700"><p className="text-xs font-normal text-slate-500">{x('दिया','Paid')}</p>₹{inr(r.c.paid)}</div><div className="text-red-600"><p className="text-xs font-normal text-slate-500">{x('बाकी','Balance')}</p>₹{inr(r.c.bal)}</div></div>
+   <B c="bg-green-600 !py-2.5 !text-sm" onClick={()=>go('pay',{a:r.a.id,back:'site',bp:{id:pr.id}})}>+ {x('पेमेंट करें','Pay Now')}</B>
+   <button onClick={()=>ca===r.a.id?(delAg(r.a.id),setCa(null)):setCa(r.a.id)} className="text-xs font-bold text-red-600 underline">{ca===r.a.id?x('पक्का हटाएँ? (पेमेंट भी हटेंगे)','Confirm? (payments deleted too)'):x('साइट से कारीगर हटाएँ','Remove from site')}</button></Card>)}
+ </div></div>;
+}
+
+function Workers({d,setD}){
+ const [q,setQ]=useState('');const [add,setAdd]=useState(false);const [n,setN]=useState('');const [ph,setPh]=useState('');const [trd,setTrd]=useState('Carpenter');const [err,setErr]=useState('');const [upi,setUpi]=useState('');const [cn,setCn]=useState(true);
+ const list=d.workers.filter(w=>(w.name+w.trade+w.phone).toLowerCase().includes(q.toLowerCase()));
+ const save=()=>{if(!n.trim())return;if(ph.length!==10)return setErr(x('10 अंकों का सही नंबर डालें','Enter a valid 10-digit number'));setD(v=>({...v,workers:[{id:'w'+Date.now(),name:n.trim(),phone:ph,trade:trd,upi:upi.trim(),consent:cn},...v.workers]}));setN('');setPh('');setErr('');setAdd(false)};
+ return <div><Head t={x('मेरे कारीगर','My Workers')}/><div className="p-4 space-y-4">
+  {add?<Card className="space-y-3"><Inp placeholder={x('कारीगर का नाम','Worker name')} value={n} onChange={e=>setN(e.target.value)}/><Inp type="tel" inputMode="numeric" maxLength={10} placeholder="WhatsApp (10)" value={ph} onChange={e=>setPh(e.target.value.replace(/\D/g,''))}/>
+   <select value={trd} onChange={e=>setTrd(e.target.value)} className="w-full px-4 py-3 text-lg border-2 border-slate-300 rounded-xl bg-white">{['Carpenter','Electrician','Plumber','POP / False Ceiling','Tile / Marble','Painter','Mason','Other'].map(k=><option key={k}>{k}</option>)}</select>
+   <Inp placeholder={x('UPI ID (वैकल्पिक)','UPI ID (optional)')} value={upi} onChange={e=>setUpi(e.target.value)}/><label className="flex items-start gap-2 text-sm font-medium"><input type="checkbox" checked={cn} onChange={e=>setCn(e.target.checked)} className="mt-1"/>{x('कारीगर WhatsApp पर रसीद पाने के लिए सहमत हैं','Worker agrees to receive receipts on WhatsApp')}</label>{err&&<p className="text-red-600 font-semibold">{err}</p>}<B onClick={save}>{x('कारीगर सेव करें','Save Worker')}</B></Card>
+  :<B onClick={()=>setAdd(true)}>{x('+ नया कारीगर जोड़ें','+ Add New Worker')}</B>}
+  <Inp placeholder={x('नाम, काम या नंबर से खोजें...','Search name, trade or phone...')} value={q} onChange={e=>setQ(e.target.value)}/>
+  {list.map(w=><Card key={w.id}><h2 className="text-lg font-bold">{w.name}</h2><span className="inline-block px-2 py-0.5 rounded bg-orange-50 text-orange-700 text-xs font-bold">{tr(w.trade)}</span><p className="text-sm text-slate-600 mt-1">📞 +91 {w.phone}</p>{w.upi&&<p className="text-xs text-slate-500">UPI: {w.upi}</p>}{!d.agrs.some(a=>a.w===w.id)&&<button onClick={()=>setD(v=>({...v,workers:v.workers.filter(q=>q.id!==w.id)}))} className="text-xs font-bold text-red-600 underline mt-1">{x('हटाएँ','Delete')}</button>}</Card>)}
+ </div></div>;
+}
+
+function Pay({d,setD,go,p,off}){
+ const opts=d.agrs.map(a=>({a,w:d.workers.find(k=>k.id===a.w),pr:d.projects.find(k=>k.id===a.p)}));
+ const [ag,setAg]=useState(p.a||opts[0]?.a.id||'');const [amt,setAmt]=useState('');const [m,setM]=useState('Cash');const [dt,setDt]=useState(iso(0));const [note,setNote]=useState('');const [done,setDone]=useState(null);const [ty,setTy]=useState('Part');const [ph,setPh]=useState(null);
+ const back=()=>p.back?go(p.back,p.bp||{}):go('home');
+ const cur=opts.find(o=>o.a.id===ag);const bal=cur?calc(cur.a,d.pays,d.adjs).bal:0;
+ const save=()=>{const n=Number(amt);if(!ag||n<=0)return;const pay={id:'y'+Date.now(),a:ag,amt:n,date:dt,m,ty,ph,note:note.trim()};
+  setD(v=>off?{...v,queue:[...v.queue,pay]}:{...v,pays:[...v.pays,pay]});
+  const o=opts.find(k=>k.a.id===ag);const c=calc(o.a,[...d.pays,pay],d.adjs);
+  const co=d.co;const url=wa(o.w?.phone,x(`Namaste ${o.w?.name} ji. ${o.pr?.name} ke kaam ke liye aaj Rs ${inr(n)} (${m}) mile. Kul tay: ${inr(c.net)}. Ab tak diya: ${inr(c.paid)}. Baaki: ${inr(c.bal)}. Dhanyawad - ${co}`,`Hello ${o.w?.name}, Rs ${inr(n)} (${m}) paid today for ${o.pr?.name}. Total agreed: Rs ${inr(c.net)}. Total paid: Rs ${inr(c.paid)}. Balance: Rs ${inr(c.bal)}. Thank you - ${co}`));
+  setDone({n,url,off})};
+ if(done)return <div className="min-h-[80vh] p-6 flex flex-col items-center justify-center text-center space-y-5"><div className="text-7xl">✅</div>
+  <h1 className="text-2xl font-extrabold">{done.off?x('ऑफलाइन सेव हो गया — ऑनलाइन होते ही सिंक होगा','Saved offline — will sync when online'):x('पेमेंट सेव हो गया!','Payment Saved!')}</h1>
+  <p className="text-4xl font-extrabold text-green-700">₹{inr(done.n)}</p>
+  <a href={done.url} target="_blank" rel="noopener noreferrer" className="w-full py-4 rounded-xl bg-[#25D366] text-white text-xl font-extrabold">💬 {x('WhatsApp पर भेजें','Send on WhatsApp')}</a>
+  <button onClick={back} className="w-full py-4 rounded-xl bg-slate-200 text-lg font-bold">{x('ठीक है','Done')}</button></div>;
+ return <div><Head t={x('पेमेंट जोड़ें','Add Payment')} back={back}/>
+  {off&&<div className="bg-amber-100 text-amber-900 px-4 py-2.5 text-sm font-bold">📴 {x('ऑफलाइन मोड: एंट्री फोन में सेव होगी','Offline mode: entry will save on device')}</div>}
+  <div className="p-4 space-y-4">
+   <select value={ag} onChange={e=>setAg(e.target.value)} className="w-full px-4 py-3 text-lg font-semibold border-2 border-slate-300 rounded-xl bg-white">{opts.map(o=><option key={o.a.id} value={o.a.id}>{o.w?.name} — {o.pr?.name}</option>)}</select>
+   <div className="flex items-center border-2 border-slate-300 rounded-xl overflow-hidden"><span className="px-4 py-3 bg-slate-100 text-2xl font-extrabold">₹</span><input type="number" inputMode="numeric" value={amt} onChange={e=>setAmt(e.target.value)} placeholder="5000" className="w-full px-4 py-3 text-3xl font-extrabold outline-none"/></div>
+   {Number(amt)>bal&&<p className="text-sm font-bold text-amber-700 bg-amber-50 p-2 rounded-lg">⚠️ {x('बाकी सिर्फ','Balance is only')} ₹{inr(bal)} — {x('इससे ज़्यादा दे रहे हैं','this is more than owed')}</p>}
+   <div className="grid grid-cols-3 gap-2">{[['Advance',x('एडवांस','Advance')],['Part',x('पार्ट पेमेंट','Part Payment')],['Final',x('फाइनल','Final')]].map(([k,l])=><button key={k} onClick={()=>setTy(k)} className={`py-3 rounded-xl border-2 text-sm font-bold ${ty===k?'border-orange-600 bg-orange-50 text-orange-700':'border-slate-300'}`}>{l}</button>)}</div>
+   <div className="grid grid-cols-4 gap-2">{['Cash','UPI','Bank','Cheque'].map(k=><button key={k} onClick={()=>setM(k)} className={`py-3 rounded-xl border-2 text-sm font-bold ${m===k?'border-orange-600 bg-orange-50 text-orange-700':'border-slate-300'}`}>{k}</button>)}</div>
+   <Inp type="date" value={dt} onChange={e=>setDt(e.target.value)}/>
+   <label className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-slate-300 rounded-xl font-bold text-sm cursor-pointer">📷 {ph?x('फोटो जुड़ गई ✓','Photo added ✓'):x('रसीद फोटो (वैकल्पिक)','Receipt photo (optional)')}<input type="file" accept="image/*" className="hidden" onChange={e=>shrink(e.target.files?.[0],setPh)}/></label><Inp placeholder={x('नोट (वैकल्पिक)','Note (optional)')} value={note} onChange={e=>setNote(e.target.value)}/>
+   <B c="bg-green-600 !py-4 !text-xl" disabled={!amt||!ag} onClick={save}>{x('पेमेंट सेव करें','Save Payment')}</B>
+  </div></div>;
+}
+
+function Stmt({d,setD,go,p}){
+ const a=d.agrs.find(k=>k.id===p.a);const [add,setAdd]=useState(false);const [kind,setKind]=useState(1);const [rc,setRc]=useState(null);const [cd,setCd]=useState(null);const [ed,setEd]=useState(null);const [ea,setEa]=useState('');const [en,setEn]=useState('');const [ad,setAd]=useState(iso(0));const [hf,setHf]=useState(false);const [ad2,setAd2]=useState(iso(0));const [edt,setEdt]=useState('');
+ const upd=()=>{const n=Math.abs(Number(ea));if(!n)return;setD(v=>({...v,pays:v.pays.map(q=>q.id===ed?{...q,amt:n,note:en,date:edt||q.date}:q),queue:v.queue.map(q=>q.id===ed?{...q,amt:n,note:en,date:edt||q.date}:q),adjs:v.adjs.map(q=>q.id===ed?{...q,amt:(q.amt<0?-1:1)*n,note:en,date:edt||q.date}:q)}));setEd(null)};
+ const cnt=ds=>ds.reduce((s,k)=>s+(k.endsWith('h')?.5:1),0);
+ const mark=ds=>setD(v=>({...v,agrs:v.agrs.map(q=>q.id===a.id?{...q,days:ds,amt:(q.rate||0)*Math.max(q.qty||0,cnt(ds))}:q)}));const [amt,setAmt]=useState('');const [note,setNote]=useState('');
+ if(!a)return null;
+ const w=d.workers.find(k=>k.id===a.w),pr=d.projects.find(k=>k.id===a.p),c=calc(a,d.pays,d.adjs);
+ const ent=[...d.pays.filter(y=>y.a===a.id).map(y=>({id:y.id,date:y.date,v:-y.amt,l:`${y.ty||x('पेमेंट','Payment')} • ${y.m}`,note:y.note,ph:y.ph})),...d.adjs.filter(j=>j.a===a.id).map(j=>({id:j.id,date:j.date,v:j.amt,l:j.amt>0?x('एक्स्ट्रा काम (+)','Extra Work (+)'):x('कटौती (-)','Deduction (-)'),note:j.note}))].sort((m,n)=>m.date<n.date?-1:1);
+ let run=a.amt;const led=ent.map(e=>({...e,run:(run+=e.v)}));
+ const url=wa(w?.phone,`*${d.co} - ${x('Hisaab','Statement')}*\n${x('Karigar','Worker')}: ${w?.name}\nSite: ${pr?.name}\n\n${x('Kul Tay','Total Agreed')}: Rs ${inr(c.net)}\n${x('Ab Tak Diya','Total Paid')}: Rs ${inr(c.paid)}\n*${x('Baaki','Balance')}: Rs ${inr(c.bal)}*${a.ty==='daily'?`\n${x('Hazri','Days')}: ${cnt(a.days||[])}`:''}\n\n${led.slice(-10).map(e=>`${e.date}: ${e.v>0?'+':'-'}Rs ${inr(Math.abs(e.v))} (${e.l})`).join('\n')}`);
+ const save=()=>{const n=Math.abs(Number(amt));if(!n)return;setD(v=>({...v,adjs:[...v.adjs,{id:'j'+Date.now(),a:a.id,amt:kind*n,date:ad2,note:note.trim()}]}));setAdd(false);setAmt('');setNote('')};
+ return <div><Head t={w?.name} back={()=>go('site',{id:a.p})}/><div className="p-4 space-y-4">
+  <p className="text-sm text-slate-600">{pr?.name} • {tr(w?.trade)}</p>
+  <Card className="space-y-2 text-sm"><div className="flex justify-between"><span>{x('तय रकम','Base Agreed')}</span><b>₹{inr(a.amt)}</b></div>
+   {c.adj!==0&&<div className={`flex justify-between ${c.adj>0?'text-green-700':'text-red-600'}`}><span>{x('एक्स्ट्रा / कटौती','Extra / Deduction')}</span><b>{c.adj>0?'+':'-'} ₹{inr(Math.abs(c.adj))}</b></div>}
+   <div className="flex justify-between pt-2 border-t"><span>{x('दिया','Paid')}</span><b className="text-green-700">₹{inr(c.paid)}</b></div>
+   <div className="flex justify-between items-center pt-2 border-t"><span className="text-base font-extrabold">{x('बाकी','Balance')}</span><span className="text-2xl font-extrabold text-red-600">₹{inr(c.bal)}</span></div></Card>
+  {a.ty==='daily'&&<Card className="space-y-2"><h3 className="font-bold text-sm">📅 {x('हाज़री','Attendance')} • ₹{inr(a.rate)} × {cnt(a.days||[])}/{a.qty||0} {x('दिन','days')}</h3><div className="flex gap-2"><input type="date" value={ad} onChange={e=>setAd(e.target.value)} className="flex-1 px-3 py-2 border-2 border-slate-300 rounded-xl"/><button onClick={()=>!(a.days||[]).some(k=>k.slice(0,10)===ad)&&mark([...(a.days||[]),ad+(hf?'h':'')].sort())} className="px-4 rounded-xl bg-orange-600 text-white font-bold">{x('हाज़री लगाओ','Mark')}</button><label className="text-xs flex items-center gap-1 font-bold"><input type="checkbox" checked={hf} onChange={e=>setHf(e.target.checked)}/>½</label></div><div className="flex flex-wrap gap-1.5">{(a.days||[]).map(k=><button key={k} onClick={()=>mark(a.days.filter(z=>z!==k))} className="text-xs bg-slate-100 px-2 py-1 rounded-full">{k.slice(5,10)}{k.endsWith('h')?' ½':''} ✕</button>)}</div></Card>}
+  <B c="bg-green-600" onClick={()=>go('pay',{a:a.id,back:'stmt',bp:{a:a.id}})}>+ {x('पेमेंट करें','Pay Now')}</B>
+  {add?<Card className="space-y-3"><div className="grid grid-cols-2 gap-2">{[[1,x('एक्स्ट्रा काम (+)','Extra Work (+)')],[-1,x('कटौती (-)','Deduction (-)')]].map(([k,l])=><button key={k} onClick={()=>setKind(k)} className={`py-3 rounded-xl border-2 font-bold ${kind===k?(k>0?'border-green-600 bg-green-50 text-green-700':'border-red-600 bg-red-50 text-red-700'):'border-slate-300'}`}>{l}</button>)}</div>
+   <Inp type="number" inputMode="numeric" placeholder="₹" value={amt} onChange={e=>setAmt(e.target.value)}/><Inp type="date" value={ad2} onChange={e=>setAd2(e.target.value)}/><Inp placeholder={x('कारण लिखें','Reason')} value={note} onChange={e=>setNote(e.target.value)}/><B onClick={save}>{x('सेव करें','Save')}</B></Card>
+  :<button onClick={()=>setAdd(true)} className="w-full py-3 rounded-xl bg-white border-2 border-slate-300 font-bold text-sm">{x('+ एक्स्ट्रा काम / कटौती','+ Extra Work / Deduction')}</button>}
+  <a href={url} target="_blank" rel="noopener noreferrer" className="block text-center w-full py-3.5 rounded-xl bg-[#25D366] text-white font-extrabold">💬 {x('WhatsApp पर पूरा हिसाब भेजें','Send Statement on WhatsApp')}</a>
+  {rc&&<div onClick={()=>setRc(null)} className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"><img src={rc} alt="Receipt" className="max-w-full max-h-[85vh] rounded-xl"/></div>}
+  <h2 className="font-bold">{x('पूरा हिसाब (तारीख के अनुसार)','Full Ledger (Chronological)')}</h2>
+  {led.length===0?<Card className="text-center text-slate-500 text-sm">{x('अभी कोई एंट्री नहीं है','No entries yet')}</Card>:led.map(e=><Card key={e.id} className="!p-3.5 flex justify-between gap-3"><div className="min-w-0"><p className="text-xs text-slate-500">{e.date}</p><p className="text-sm font-bold">{e.l}</p>{e.note&&<p className="text-xs text-slate-600">{e.note}</p>}{ed===e.id&&<div className="flex gap-1.5 mt-1"><input type="number" value={ea} onChange={z=>setEa(z.target.value)} className="w-24 px-2 py-1 border-2 border-slate-300 rounded-lg text-sm"/><input value={en} onChange={z=>setEn(z.target.value)} className="flex-1 min-w-0 px-2 py-1 border-2 border-slate-300 rounded-lg text-sm"/><input type="date" value={edt} onChange={z=>setEdt(z.target.value)} className="px-1 py-1 border-2 border-slate-300 rounded-lg text-xs"/><button onClick={upd} className="px-2 rounded-lg bg-green-600 text-white text-xs font-bold">✓</button></div>}<div className="mt-1"><button onClick={()=>{setEd(e.id);setEdt(e.date);setEa(String(Math.abs(e.v)));setEn(e.note||'')}} className="text-xs font-bold text-slate-600 underline mr-3">{x('बदलें','Edit')}</button>{e.ph&&<button onClick={()=>setRc(e.ph)} className="text-xs font-bold text-orange-600 underline mr-3">🧾 {x('रसीद देखें','View Receipt')}</button>}<button onClick={()=>cd===e.id?(setD(v=>({...v,pays:v.pays.filter(q=>q.id!==e.id),queue:v.queue.filter(q=>q.id!==e.id),adjs:v.adjs.filter(q=>q.id!==e.id)})),setCd(null)):setCd(e.id)} className="text-xs font-bold text-red-600 underline">{cd===e.id?x('पक्का हटाएँ?','Confirm delete?'):x('हटाएँ','Delete')}</button></div></div>
+   <div className="text-right shrink-0"><p className={`font-extrabold ${e.v<0&&e.l.includes('•')?'text-green-700':e.v>0?'text-orange-600':'text-red-600'}`}>{e.v>0?'+':'-'}₹{inr(Math.abs(e.v))}</p><p className="text-xs text-slate-500">{x('बकाया','Bal')}: ₹{inr(e.run)}</p></div></Card>)}
+ </div></div>;
+}
+
+function Settings({d,setD,Lang,setLogin,setUn}){
+ const [co,setCo]=useState(d.co);const [msg,setMsg]=useState('');const [csv,setCsv]=useState('');const [js,setJs]=useState('');const [pn,setPn]=useState(d.pin||'');
+ const mk=()=>{const W=id=>d.workers.find(w=>w.id===id)?.name||'',S=id=>d.projects.find(p=>p.id===id)?.name||'',A=id=>d.agrs.find(a=>a.id===id)||{},q=s=>`"${String(s??'').replace(/"/g,'""')}"`;const R=[['Site','Worker','Date','Kind','Method','Amount','Note'],...d.pays.map(y=>[S(A(y.a).p),W(A(y.a).w),y.date,y.ty||'Payment',y.m,y.amt,y.note]),...d.adjs.map(j=>[S(A(j.a).p),W(A(j.a).w),j.date,j.amt>0?'Extra':'Deduction','',Math.abs(j.amt),j.note]),...(d.exp||[]).map(e=>[S(e.p),'',e.date,'Material','',e.amt,e.note]),...(d.inc||[]).map(e=>[S(e.p),'',e.date,'Client Payment','',e.amt,e.note])];setCsv(R.map(r=>r.map(q).join(',')).join('\n'))};
+ const flash=m=>{setMsg(m);setTimeout(()=>setMsg(''),2500)};
+ return <div><Head t={x('सेटिंग्स','Settings')}/><div className="p-4 space-y-4">
+  <Card className="space-y-3"><label className="font-bold">{x('भाषा (Language)','Language')}</label><Lang/></Card>
+  <Card className="space-y-3"><label className="font-bold text-sm">{x('कंपनी / फर्म का नाम','Company / Firm Name')}</label><Inp value={co} onChange={e=>setCo(e.target.value)}/>
+   <label className="flex items-center gap-3 py-3 px-4 border-2 border-dashed border-slate-300 rounded-xl font-bold text-sm cursor-pointer">{d.logo&&<img src={d.logo} alt="Logo" className="w-10 h-10 rounded-lg object-cover"/>}🖼️ {x('कंपनी का लोगो चुनें','Choose Company Logo')}<input type="file" accept="image/*" className="hidden" onChange={e=>shrink(e.target.files?.[0],u=>setD(v=>({...v,logo:u})))}/></label>
+   {msg&&<p className="text-green-700 font-bold text-sm">{msg}</p>}<B onClick={()=>{setD(v=>({...v,co:co.trim()}));flash(x('सेटिंग्स सेव हो गईं!','Settings saved!'))}}>{x('सेटिंग्स सेव करें','Save Settings')}</B></Card>
+  <Card className="space-y-3"><label className="font-bold text-sm">🔒 {x('ऐप PIN (4 अंक, वैकल्पिक)','App PIN (4 digits, optional)')}</label><Inp type="tel" inputMode="numeric" maxLength={4} value={pn} onChange={e=>setPn(e.target.value.replace(/\D/g,''))}/><B onClick={()=>{if(pn&&pn.length!==4)return flash(x('4 अंक का PIN डालें','Enter a 4-digit PIN'));setD(v=>({...v,pin:pn}));setUn(true);flash(pn?x('PIN सेट हो गया','PIN set'):x('PIN हटा दिया','PIN removed'))}}>{x('PIN सेव करें','Save PIN')}</B></Card>
+  <Card className="space-y-3"><B c="bg-slate-700" onClick={mk}>📊 {x('पूरा हिसाब Export (Excel/CSV)','Export All Data (Excel/CSV)')}</B>{csv&&<><textarea readOnly value={csv} onFocus={e=>e.target.select()} className="w-full h-32 p-2 text-xs border-2 border-slate-300 rounded-xl font-mono"/><B onClick={()=>{try{navigator.clipboard.writeText(csv);flash(x('कॉपी हो गया! Excel/Sheets में paste करें','Copied! Paste into Excel/Sheets'))}catch{flash(x('ऊपर टेक्स्ट सेलेक्ट करके कॉपी करें','Select the text above and copy'))}}}>{x('कॉपी करें','Copy')}</B></>}</Card>
+  <Card className="space-y-3"><B c="bg-slate-700" onClick={()=>setJs(JSON.stringify(d))}>💾 {x('बैकअप बनाएँ','Create Backup')}</B><textarea value={js} onChange={e=>setJs(e.target.value)} placeholder={x('बैकअप यहाँ paste करें','Paste backup here')} className="w-full h-24 p-2 text-xs border-2 border-slate-300 rounded-xl font-mono"/><B c="bg-slate-500" onClick={()=>{try{const o=JSON.parse(js);if(!o.projects||!o.agrs)throw 0;setD({...init(),...o,queue:o.queue||[]});flash(x('बैकअप वापस आ गया!','Backup restored!'))}catch{flash(x('बैकअप सही नहीं है','Invalid backup'))}}}>{x('बैकअप वापस लाएँ','Restore Backup')}</B></Card>
+  <button onClick={()=>{setD(init());setCo(init().co);flash(x('डेमो डेटा रीसेट हो गया!','Demo data restored!'))}} className="w-full py-3.5 rounded-xl bg-white border-2 border-slate-300 font-bold">↺ {x('डेमो डेटा रीसेट करें','Reset Demo Data')}</button>
+  <button onClick={()=>setLogin(false)} className="w-full py-3.5 rounded-xl bg-white border-2 border-red-200 text-red-600 font-bold">{x('लॉगआउट करें','Logout')}</button>
+ </div></div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
